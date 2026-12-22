@@ -1,0 +1,265 @@
+% !TEX program = xelatex
+% ============================================================
+% 编译方式必须是 XeLaTeX：Overleaf 左上角 Menu → Compiler → XeLaTeX
+% 图片放项目根目录：111.png（校徽）、222.png（技术路线图）
+% ============================================================
+\documentclass[UTF8,a4paper,zihao=-4]{ctexart}
+
+% ===== 页面 =====
+\usepackage[left=3.17cm,right=3.17cm,top=2.3cm,bottom=2.5cm]{geometry}
+\renewcommand{\baselinestretch}{1.3}
+\setlength{\parskip}{0pt}
+\setlength{\parindent}{2em}
+\pagestyle{empty}
+
+% ===== 宏包 =====
+\usepackage{amsmath,amssymb}
+% 公式与上下文的间距压紧，避免两条独立公式各撑出半行空白
+\setlength{\abovedisplayskip}{4pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{4pt plus 1pt minus 1pt}
+\setlength{\abovedisplayshortskip}{2pt plus 1pt}
+\setlength{\belowdisplayshortskip}{2pt plus 1pt}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{float}
+\captionsetup{font=small,labelsep=quad}
+
+% ===== 西文字体：换成 Times 系列，与宋体笔画粗细更接近 =====
+% 默认的 Latin Modern 偏大偏淡，夹在汉字里显得突兀
+\IfFontExistsTF{TeX Gyre Termes}{\setmainfont{TeX Gyre Termes}}{}
+
+% 括号里的英文全称：比正文小一号（五号），行距保持不变
+\newcommand{\eng}[1]{{\fontsize{10.5}{15.6}\selectfont #1}}
+% 参考文献编号：数字两侧不加空，[1] 与 [10] 的左方括号由 \makelabel 左对齐
+\newcommand{\pp}[1]{[#1]}
+
+% ===== 标题样式：一、 / 1． / 2.1，一律左对齐 =====
+\ctexset{
+  section = {
+    name = {,、},
+    number = \chinese{section},
+    aftername = {},
+    format = {\zihao{4}\heiti\raggedright},
+    beforeskip = 1.4ex plus .2ex,
+    afterskip = .9ex plus .1ex
+  },
+  subsection = {
+    name = {,．},
+    number = \arabic{subsection},
+    aftername = {},
+    format = {\zihao{-4}\heiti\raggedright},
+    beforeskip = 1.0ex,
+    afterskip = .5ex
+  },
+  subsubsection = {
+    name = {,},
+    number = {\arabic{section}.\arabic{subsubsection}},
+    aftername = {\ },
+    format = {\zihao{-4}\heiti\raggedright},
+    beforeskip = .8ex,
+    afterskip = .4ex
+  }
+}
+
+\begin{document}
+% 中西文之间的间距：固定为 0.12em，避免两端对齐时被拉伸
+\ifdefined\xeCJKsetup
+  \xeCJKsetup{CJKecglue={\hskip 0.12em plus 0.02em minus 0.02em}}
+\fi
+
+
+% ===== 封面 =====
+\begin{titlepage}
+\centering
+\vspace*{0.8cm}
+\IfFileExists{111.png}%
+  {\includegraphics[width=6.2cm]{111.png}}%
+  {\zihao{1}\songti同\ 济\ 大\ 学}\\[1.0cm]
+{\zihao{2}\heiti毕业设计（论文）开题报告}\\[2.4cm]
+
+{\zihao{4}
+\begin{tabular}{@{}l@{}l@{}}
+\makebox[2.5cm][l]{课题名称：} & \underline{\makebox[12.05cm][c]{基于自适应检索的大语言模型}} \\[0.30cm]
+ & \underline{\makebox[12.05cm][c]{Agentic RAG方法研究}} \\[0.95cm]
+\makebox[2.5cm][l]{副\ 标\ 题：} & \underline{\makebox[12.05cm]{}} \\[1.05cm]
+\makebox[2.5cm][l]{学\ \ \ \ 院：} & \underline{\makebox[12.05cm][c]{电子与信息工程学院}} \\[1.05cm]
+\makebox[2.5cm][l]{专\ \ \ \ 业：} & \underline{\makebox[12.05cm]{}} \\[1.05cm]
+\makebox[2.5cm][l]{学生姓名：} & \underline{\makebox[4.55cm]{}}\hspace{1.0cm}学\ \ 号：\underline{\makebox[4.55cm]{}} \\
+\end{tabular}
+}
+
+\vfill
+{\zihao{4}\underline{2026}\ 年\ \underline{12}\ 月\ \underline{2}\ 日}
+\end{titlepage}
+
+\section{毕业设计（论文）课题背景}
+\subsection{选题背景与研究意义}
+
+大语言模型在开放域问答与知识助手等任务上表现突出，但其参数化知识存在截止时间，面对长尾问题、时效性强的事实性问题时容易产生幻觉。检索增强生成（\eng{Retrieval-Augmented Generation}）在生成前从外部知识库检索，把模型的知识来源从固定参数扩展到可更新的非参数化语料，为缓解上述问题提供了一条可溯源的路径\textsuperscript{[1]}。
+
+中医药领域的检索需求把这一问题放得更具体：典籍条文、方剂组成以及证候与症状之间的对应关系，分散在《伤寒论》《金匮要略》等古籍、现代药典与诊疗指南里，古文表述与今义存在差异，同一症状在不同证候下指向不同方剂，患者的日常描述还要先转换成规范术语才能检索。这类问题通常需要沿症状、证候、方剂、药物这条证据链走上两三步，答案不仅要准，还要能说清依据出自哪一条原文，而模型参数里记住的零散知识既不可靠，也给不出处。
+
+主流RAG系统仍沿用检索、拼接与生成三步固定串联的流水线，对每个问题执行相同次数、相同规模的检索。简单问题本来靠模型自身知识或常识推理就能答，强制检索既增加时延与算力开销，召回的弱相关段落还会作为噪声进入上下文，出现检索反而降低准确率的情况。对需要多跳、比较、时序或因果推理的复杂问题，单轮检索通常只能覆盖证据链的一环，模型不具备发现信息缺口、改写查询、继续检索的能力，答案往往不完整甚至出错。
+
+针对这一矛盾，研究者提出自适应检索，让系统根据问题难度或模型自身的不确定性，决定是否检索、检索几次、检索什么。Self-RAG、FLARE、DRAGIN与Adaptive-RAG分别从反思标记、生成置信度、实时信息需求与问题复杂度入手控制检索时机\textsuperscript{[2-5]}。Agentic RAG进一步把智能体的规划、反思与工具调用引入检索流程，把检索看作由模型状态驱动的动作序列，形成推理、检索、验证、再推理的闭环\textsuperscript{[6]}。
+
+Self-RAG一类要构造反思数据并对生成模型做指令微调，训练成本高且与特定模型绑定；FLARE与DRAGIN依赖逐句甚至逐token的多次前向计算，推理开销大；Adaptive-RAG的复杂度分类器需要额外训练，且只做一次性的流程路由，不涉及闭环中的查询改写与停止判断。部分代理式框架引入多个智能体或大规模强化学习，链路长、复现难，单卡环境难以部署。这些代价也说明，要在不训练、不改动模型的前提下判断何时检索，可用的信号只有问题侧的可解释特征与生成侧的置信度两类。
+
+在轻量、免训练、可解释的约束下，把检索触发、查询改写、证据筛选、答案验证与动态停止统一到一个有限轮次的闭环里，目前仍缺乏系统研究。本课题以开源7B级模型、现成文本嵌入模型与向量数据库为基础，冻结生成与检索模型参数，研究只依赖问题复杂度、生成置信度与检索相关性这类廉价信号的自适应检索决策与有限轮闭环。方法上给出一个可解释、可复现的决策框架，回答何时检索、检索什么、是否继续三个问题；应用上以更少的检索次数与token开销达到或超过固定多轮RAG的准确率，降低RAG在低成本、资源受限场景下的部署门槛，并以中医药知识库作为落地验证；评测上建立同时报告准确率、检索次数、时延与token开销的实验协议，使效率与效果的权衡可以量化比较。
+
+\subsection{国内外研究现状}
+
+稠密检索构成了检索增强生成的底座，RAG把预训练生成模型与维基百科的稠密向量索引结合起来，用神经检索器在生成前取回相关段落，在三个开放域问答基准上取得当时最好的结果，同时指出答案如何给出处、世界知识如何更新仍是开放问题\textsuperscript{[1]}。检索侧的关键进展是稠密段落检索（\eng{Dense Passage Retrieval}），双塔编码器把问题与段落映射到同一向量空间，只用少量问答对训练，top-20段落召回率比BM25绝对提升9\%至19\%\textsuperscript{[7]}。FiD把多个检索段落分别编码后在解码端融合，使生成器能利用更多证据\textsuperscript{[8]}；RA-DIT用双指令微调联合优化检索器与生成器，说明端到端训练还能进一步提升效果，代价是大量标注与算力\textsuperscript{[9]}。此后稠密召回加重排成为RAG的标准配置，也是本课题基线系统的组成部分。
+
+自适应检索要回答的第一个问题是何时检索，FLARE在长文本生成中用对下一句的预测构造查询，句子出现低置信度token时触发检索并重写该句，属于前瞻式的主动检索\textsuperscript{[3]}。Self-RAG训练模型生成反思标记，按需检索并对检索到的段落与自身生成做批判，其7B与13B版本在多个任务上超过ChatGPT与检索增强的Llama2-chat；作者同时指出，不论是否需要、是否相关都固定检索K个段落，会削弱模型的通用性\textsuperscript{[2]}。DRAGIN批评已有方法在何时检索上依赖静态规则、在检索什么上局限于最近一句或最后几个token，而真实的信息需求可能横跨整个上下文，因此用实时信息需求同时决定时机与查询\textsuperscript{[4]}。Adaptive-RAG从问题侧出发，用较小的语言模型训练复杂度分类器，把问题分为无检索、单步检索与迭代检索三档并路由，标签由模型的实际预测结果与数据集的固有难度自动收集\textsuperscript{[5]}。
+
+不确定性本身也可以直接充当触发信号，Self-Knowledge一类工作比较了提示、监督与无监督三种自知识估计方式，说明在缺少标注时用模型自身的置信度判断是否需要检索是可行的\textsuperscript{[10]}。这条路线不改动生成模型，代价是置信度的校准质量直接决定触发效果，在7B级模型上这一点还需要验证。
+
+多步问题单靠一次检索往往答不完，还需要在推理中途改写查询，ReAct让推理轨迹与动作交错生成，在HotpotQA与Fever上借助维基百科接口交互，缓解了纯思维链的幻觉与错误传播\textsuperscript{[11]}。IRCoT指出检索什么取决于已经推导出什么，把检索与思维链的句子交替进行，在四个多步问答数据上检索最高提升21点、问答最高提升15点，对Flan-T5-large这类较小模型也无需额外训练\textsuperscript{[12]}。ITER-RETGEN用上一次的生成结果指导下一轮检索，在资源受限时也能稳定提升效果\textsuperscript{[13]}。查询改写方面，Rewrite-Retrieve-Read用可训练的改写器把原问题改写成更适合检索的形式\textsuperscript{[14]}。这些工作说明多跳问题的第二跳查询与原问题字面差异很大，只能由中间结论驱动，靠一次相似度检索不够。
+
+检索回来的段落并非总有用，RECOMP用抽取式与生成式两种压缩器把召回文档压成摘要再拼接，文档无关时返回空串以实现选择性增强，压缩率低到6\%时性能几乎不降\textsuperscript{[15]}。
+
+现有研究在触发信号、闭环完整性与评测口径三处仍有空白：触发信号多为单一维度，且多数方法依赖额外训练或模型内部状态，Self-RAG要训练反思标记，DRAGIN要访问注意力权重，Adaptive-RAG要T5级分类器，这些机制在7B级小模型上是否成立还缺乏证据；改写、检索、验证与停止通常只实现其中一两个环节，缺少把四者统一到有限轮次、且由免训练信号驱动的闭环方案，检索几轮、何时停止尤其缺少讨论；评测大多只报精确匹配（\eng{Exact Match}）与F1，很少同时报检索次数、时延与token开销，效率与效果的权衡难以衡量。本课题针对这三点构建面向轻量模型的自适应闭环检索框架，在统一协议下完成对比与消融，并用中医药知识库检验其在专业领域的可用性。
+
+\section{毕业设计（论文）方案介绍}
+\subsection{主要研究内容}
+
+总体目标是在冻结生成模型与检索模型参数的前提下，搭建轻量的Agentic RAG框架，具备检索触发、查询改写、证据筛选、自我验证与动态停止五项能力，在公开问答与多跳推理基准上以更少的检索轮次和token开销取得不低于固定多轮RAG的准确率，并在中医药知识库上验证可用性。围绕这一目标开展四方面工作。
+
+基线系统与评测协议是后续所有结论的地基，基于维基百科语料建段落级索引，用bge-m3与FAISS检索，接入Qwen2.5-7B-Instruct等开源模型，实现不检索、单轮与固定两轮三类基线，共用同一套提示模板与解码参数；评测脚本同时统计EM、F1、平均检索次数、时延与token消耗。
+
+轻量自适应检索触发机制综合问题侧与生成侧信号构造打分，问题侧用问题长度、实体与子句数量、比较与时序线索等可解释特征，生成侧用答案首token分布的预测熵与答案置信度。触发有三种实现方式，即可解释阈值规则、逻辑回归或梯度提升分类器、大模型一次性自评，在验证集上比较三者的准确率、校准误差与额外开销后选定方案，并把决策从检索与否的二分类扩展为免检索、单轮、多轮三档。
+
+有限轮Agentic闭环在触发模块之上加三项机制：一是基于证据缺口的查询改写，判定证据不足时让模型指出缺失的信息并生成新查询；二是证据筛选与冲突消解，用重排与支持性判断过滤弱相关段落，内部知识与外部证据冲突时按支持度择优；三是答案自验证与动态停止，以证据充分性、置信度、边际增益与预算的联合条件决定是否继续，轮次限制在三轮以内。
+
+对比与消融实验在HotpotQA上完成主实验，用Natural Questions与2WikiMultiHopQA各1000题验证泛化性，另从中医药典籍与方剂数据构造200题小规模问答集，考察方法在专业领域的迁移性。与Adaptive-RAG、FLARE等代表性方法对比，逐模块消融，分析触发、改写、筛选与停止各自的贡献，绘制准确率与检索成本的关系曲线，结合错误分析给出改进方向。
+
+预期成果包括一套可复现的轻量自适应Agentic RAG代码与实验配置，一份含主实验、消融与效率分析的实验报告，一篇学术论文初稿，以及一项围绕多信号检索触发与预算约束动态停止的专利申请。
+
+\subsection{研究方案}
+\subsubsection{总体技术路线}
+
+技术路线如图1所示，由离线索引与在线闭环两部分组成，离线阶段对维基百科语料做段落切分、向量化，建立FAISS索引；在线阶段以问题为输入，先由触发模块判断是否需要检索，需要检索时进入查询构造、检索、筛选与验证的闭环，由停止决策控制是否继续，最终生成并验证答案后输出。整个过程受最大轮数T = 3与token预算B的双重约束。
+
+\begin{figure}[H]
+  \centering
+  \IfFileExists{222.png}%
+    {\includegraphics[width=0.74\textwidth]{222.png}}%
+    {\fbox{\parbox[c][6cm][c]{0.9\textwidth}{\centering把222.png放到项目根目录即可显示}}}
+  \caption{基于自适应检索的Agentic RAG总体技术路线}
+\end{figure}
+
+\subsubsection{关键技术}
+
+以下七项依次展开，前两项是基线系统的地基，中间四项构成闭环，最后一项说明工程实现。
+
+检索与索引部分用HotpotQA\textsuperscript{[16]}提供的维基百科段落库，约500万段，按100词左右切分并保留段落标题，用bge-m3\textsuperscript{[17]} 生成稠密向量，建立FAISS IVF-Flat索引。检索时先召回top-20，再经bge-reranker重排取top-5，兼顾召回率与上下文长度。这一配置在单卡上单次检索耗时数十毫秒，满足闭环多轮调用的需要。中医药问答集另建同构索引，语料为《伤寒论》《金匮要略》条文与方剂数据，切分与向量模型保持一致。
+
+复杂度与置信度估计决定触发模块的输入质量。复杂度用特征加轻量分类器，从问题中提取长度、实体数、疑问词类型、子句数以及比较、原因、之后、分别等线索词，构成低维特征，再用基线系统在训练集上自动标注单轮检索能否答对，据此训练逻辑回归或梯度提升分类器输出三档复杂度。置信度直接取生成模型的logits，在候选答案span上计算平均预测熵，做温度校准后归一化为不确定性，取其补数作为置信度 $u$；对不返回logits的接口，退化为让模型输出高、中、低三档自评并映射为 $u$。
+
+触发决策把复杂度分数 $c$ 与置信度分数 $u$ 归一化后线性组合，打分函数定义为
+\begin{equation}
+  S=\alpha\cdot c+\beta\cdot(1-u)
+\end{equation}
+其中 $\alpha$、$\beta$ 为非负权重，权重与两个阈值都在验证集上网格搜索。分数低于下限时免检索直接作答，落在两个阈值之间时执行单轮检索，高于上限时进入多轮闭环。检索相关性分数不参与首次触发，只在闭环里用于判断本轮召回是否有效。阈值抖动会让行为不稳定，因此引入滞回机制，继续与停止的判定需要连续满足条件。
+
+闭环中每次判定证据不足都会触发一次查询改写，改写提示要求模型先用一句话概括已获得的信息与仍缺失的信息，再据此生成新查询；规则上约束新查询必须包含未解决的实体或关系词，且与历史查询的向量余弦相似度低于0.9，以抑制语义重复的无效检索，单个问题最多改写两次。
+
+证据筛选与冲突消解分两步进行，先按重排分数过滤低分段落，再用支持性判断剔除无关证据，即让生成模型做受限二分类，判断段落能否支持候选答案，保留前三条作为本轮证据；模型参数化答案与外部证据不一致时，比较双方的支持票数与来源可靠性，择支持度更高者，并把冲突标记写进日志。
+
+自验证与动态停止由同一个7B模型完成，给定问题与当前证据，它要在充分与不充分两个受限输出上作答，取充分的概率作为充分性分数 $s$，停止条件同时考虑证据是否充分、置信度是否够高、本轮是否还有新增证据以及预算是否耗尽：
+\begin{equation}
+  (s\ge\tau_s \wedge u\ge\tau_u)\ \vee\ \Delta_{\mathrm{gain}}<\delta\ \vee\ t\ge T\ \vee\ \mathrm{tokens}>B
+\end{equation}
+其中新增支持性句子数记作边际增益。若因轮次或预算耗尽而停、证据仍不充分，则输出带不确定性说明的保守答案，不强行给出无依据的结论。
+
+工程实现上，生成侧用vLLM部署并开启前缀缓存以减少重复提示开销，检索侧用FAISS加多线程重排，全流程记录触发分数、查询、召回段落与停止原因。
+
+% TODO(待讨论)：中医药做补充验证还是主实验，取决于老师意见（见本节最后一句）。
+\subsubsection{实验设计}
+
+主实验用HotpotQA验证集中随机抽取的1000个问题，兼顾单跳与多跳；泛化实验用Natural Questions\textsuperscript{[18]}与2WikiMultiHopQA\textsuperscript{[19]}各1000题；另从《伤寒论》《金匮要略》的方证条文与现代方剂数据构造200题中医药问答集，以证候、方剂、药物之间的多跳问题为主，考察迁移性。评价指标包括Exact Match、F1、平均检索次数、平均端到端时延与平均token消耗，并定义单位成本下的F1值刻画效率。对比方法包括不检索、单轮RAG、固定两轮RAG、Adaptive-RAG、FLARE与开源的Self-RAG，消融依次去掉触发模块、改写模块、筛选模块与充分性停止，并考察各阈值与最大轮数的敏感性。Adaptive-RAG与FLARE均按其在原文中的决策逻辑复现在同一管线上，各方法共用同一检索库、同一生成模型与同一套提示模板，因此表内数值反映方法本身的差异，不与原文报告的数字直接比较。
+
+分析按问题类型分层统计，对失败样本做错误归因，区分检索缺失、证据冲突、推理错误与停止过早四类，据此定位框架的薄弱环节。
+
+\subsubsection{可行性分析}
+
+资源上，7B模型经4-bit量化后能在单张24 GB显卡上推理；维基百科索引构建约2小时，1000题的全流程实验约20 GPU·小时，实验量在毕业设计周期内可控。技术上，FAISS、vLLM、bge系列模型与HotpotQA评测脚本都有成熟的开源实现，基线系统两周内可搭完，本人具备机器学习与Python工程基础，指导教师在该方向有持续研究。
+
+风险与对策方面，部分对比方法未开源或复现困难，用自实现的简化版本替代，并在论文中说明实现差异；触发阈值可能对数据分布敏感，用分层阈值与验证集校准缓解；小模型的置信度可能校准不佳，以语义熵、多次采样等更稳定的信号作对照；时间紧张时优先保证HotpotQA主实验与消融的完整性，泛化实验可适当缩减规模。
+
+\subsubsection{特色与创新}
+
+在检索触发上，本课题把问题侧的可解释特征与生成侧的校准置信度合成一个打分，与依赖微调或多次前向计算的方法不同，一次决策即可完成是否检索与检索几轮的三档路由，7B级模型上不需额外训练，便于复现与移植。
+
+自适应停止用证据充分性、边际信息增益、轮次与token预算的联合条件替代固定轮数，使检索开销随问题难度变化，同时保证单个问题的开销上界可控，避免长链路的时延累积。
+
+评测协议在报告EM与F1的同时报告平均检索次数、端到端时延与token消耗，并给出单位成本下的效果指标，使不同方法能在同等预算下横向比较。
+
+\subsection{工作进度安排}
+
+% TODO(待你确认)：表1 是否与图1同页需编译后看。若仍被挤到下一页，还有两档：把图 1 的 0.74 降到 0.70，或把前面可行性分析第一段压短一行。
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.0}
+\caption{工作进度安排}
+\begin{tabular}{@{}c c@{\hspace{0.4em}} p{7.6cm} p{2.8cm}@{}}
+\toprule
+\heiti阶段 & \heiti时间 & \heiti主要工作 & \heiti阶段成果 \\
+\midrule
+1 & 2026.12 & 文献调研、路线论证、环境与数据管线搭建 & 开题报告 \\
+2 & 2027.01—02 & 索引与基线系统、评测脚本、三类基线复现 & 基线系统与结果 \\
+3 & 2027.02—03 & 复杂度估计与触发机制、阈值校准与对比 & 触发模块与对比 \\
+4 & 2027.03—04 & 改写、筛选、自验证与动态停止联调 & 完整框架与结果 \\
+5 & 2027.04—05 & 主实验、消融、泛化与错误分析；专利初稿 & 实验报告、专利 \\
+6 & 2027.05—06 & 论文修改、查重与答辩准备 & 毕业论文与答辩 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\section*{三、毕业设计（论文）主要参考文献}
+\begin{list}{}{%
+  \zihao{-5}%
+  \setlength{\labelwidth}{1.67em}\setlength{\labelsep}{0.45em}%
+  \setlength{\leftmargin}{2.12em}\setlength{\rightmargin}{0pt}%
+  \setlength{\itemsep}{0.3em}%
+  \setlength{\parsep}{0pt}\setlength{\parindent}{0pt}%
+  \sloppy\setlength{\emergencystretch}{2em}%
+  \renewcommand{\makelabel}[1]{\makebox[\labelwidth][l]{#1}}}
+\item[\pp{1}] LEWIS P, PEREZ E, PIKTUS A, et al. Retrieval-augmented generation for knowledge-intensive NLP tasks[C]//Advances in Neural Information Processing Systems. 2020: 9459-9474.
+\item[\pp{2}] ASAI A, WU Z, WANG Y, et al. Self-RAG: learning to retrieve, generate, and critique through self-reflection[C]//ICLR. 2024.
+\item[\pp{3}] JIANG Z, XU F F, GAO L, et al. Active retrieval augmented generation[C]//EMNLP. 2023: 7969-7992.
+\item[\pp{4}] SU W, TANG Y, AI Q, et al. DRAGIN: dynamic retrieval augmented generation based on the real-time information needs of large language models[C]//ACL. 2024: 12991-13013.
+\item[\pp{5}] JEONG S, BAEK J, CHO S, et al. Adaptive-RAG: learning to adapt retrieval-augmented large language models through question complexity[C]//NAACL. 2024: 7036-7050.
+\item[\pp{6}] SINGH A, EHTESHAM A, KUMAR S, et al. Agentic retrieval-augmented generation: a survey on agentic RAG[J/OL]. arXiv preprint arXiv:2501.09136, 2025.
+\item[\pp{7}] KARPUKHIN V, OĞUZ B, MIN S, et al. Dense passage retrieval for open-domain question answering[C]//EMNLP. 2020: 6769-6781.
+\item[\pp{8}] IZACARD G, GRAVE E. Leveraging passage retrieval with generative models for open domain question answering[C]//EACL. 2021: 874-880.
+\item[\pp{9}] LIN X V, CHEN X, CHEN M, et al. RA-DIT: retrieval-augmented dual instruction tuning[C]//ICLR. 2024.
+\item[\pp{10}] WANG Y, LI P, SUN M, et al. Self-knowledge guided retrieval augmentation for large language models[C]//Findings of EMNLP. 2023: 10303-10315.
+\item[\pp{11}] YAO S, ZHAO J, YU D, et al. ReAct: synergizing reasoning and acting in language models[C]//ICLR. 2023.
+\item[\pp{12}] TRIVEDI H, BALASUBRAMANIAN N, KHOT T, et al. Interleaving retrieval with chain-of-thought reasoning for knowledge-intensive multi-step questions[C]//ACL. 2023: 10014-10037.
+\item[\pp{13}] SHAO Z, GONG Y, SHEN Y, et al. Enhancing retrieval-augmented large language models with iterative retrieval-generation synergy[C]//Findings of EMNLP. 2023: 9248-9274.
+\item[\pp{14}] MA X, GONG Y, HE P, et al. Query rewriting in retrieval-augmented large language models[C]//EMNLP. 2023: 5303-5315.
+\item[\pp{15}] XU F, SHI W, CHOI E. RECOMP: improving retrieval-augmented LMs with context compression and selective augmentation[C]//ICLR. 2024.
+\item[\pp{16}] YANG Z, QI P, ZHANG S, et al. HotpotQA: a dataset for diverse, explainable multi-hop question answering[C]//EMNLP. 2018: 2369-2380.
+\item[\pp{17}] CHEN J, XIAO S, ZHANG P, et al. BGE M3-Embedding: multi-lingual, multi-functionality, multi-granularity text embeddings through self-knowledge distillation[J/OL]. arXiv preprint arXiv:2402.03216, 2024.
+\item[\pp{18}] KWIATKOWSKI T, PALOMAKI J, REDFIELD O, et al. Natural questions: a benchmark for question answering research[J]. Transactions of the Association for Computational Linguistics, 2019, 7: 453-466.
+\item[\pp{19}] HO X, NGUYEN A K D, SUGAWARA S, et al. Constructing a multi-hop QA dataset for comprehensive evaluation of reasoning steps[C]//COLING. 2020: 6609-6625.
+\end{list}
+
+\section*{四、审核意见}
+\noindent\fbox{\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}{%
+\vspace{0.3em}\heiti指导教师意见：\par\vspace{6.0cm}
+\hfill指导教师签名：\hspace{2cm}\par\vspace{0.2em}
+\hfill \underline{\hspace{1.6cm}}年\underline{\hspace{1.2cm}}月\underline{\hspace{1.2cm}}日\hspace{1.2cm}\par\vspace{0.4em}}}
+\vspace{0.6em}
+\noindent\fbox{\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}{%
+\vspace{0.3em}\heiti专业审核意见：\par\vspace{6.0cm}
+\hfill负责人签名：\hspace{2cm}\par\vspace{0.2em}
+\hfill \underline{\hspace{1.6cm}}年\underline{\hspace{1.2cm}}月\underline{\hspace{1.2cm}}日\hspace{1.2cm}\par\vspace{0.4em}}}
+
+\end{document}
